@@ -16,29 +16,30 @@ AI agent that contacts COD customers after a failed delivery (NDR) on a WhatsApp
   - `POST /api/eval/conversations` with `{awb, tms_api_key}`
   - `POST /api/eval/conversations/{id}/messages` with `{text}` (responds after any TMS write-back finishes)
 
-## Planned layout
+## Layout
 
 ```
 frontend/
-  app/(chat)/c/[token]/page.tsx      # customer WhatsApp-style chat
-  app/ops/                           # ops console
-  app/api/eval/...                   # eval test hooks
-  app/api/chat/...                   # real chat send/poll
-  app/api/ops/...                    # takeover, list, metrics
-  app/api/tms/webhook/route.ts
-  lib/llm/                           # provider adapter (mock + OpenAI-compatible/SIE)
-  lib/tms/client.ts                  # rate limit, retry, idempotency, reconciliation
-  lib/tms/types.ts                   # TMS shapes and write store contract
-  lib/tms/rate-limit.ts              # per-key token bucket + penalize on 429
-  lib/tms/write-store.ts             # Postgres write_ops store
-  lib/tms/errors.ts                  # TmsError / TmsValidationError
-  tests/tms-client.test.ts           # fake-TMS suite (429/500/lost response/422)
-  lib/agent/engine.ts                # state machine
-  lib/agent/nlu.ts                   # LLM classify/extract
-  lib/agent/policy.ts                # STOP, abuse, no-promise, pincode/date rules
-  lib/agent/replies.ts               # templates in en/hi/hinglish/ta
-  lib/db.ts                          # schema + queries
-  lib/worker.ts                      # poller + reminders + retries
+  app/api/eval/conversations/route.ts            # POST create conversation (EVAL_ENABLED)
+  app/api/eval/conversations/[id]/messages/route.ts  # POST customer message
+  app/api/chat/[token]/route.ts                  # GET conversation + messages
+  app/api/chat/[token]/messages/route.ts         # POST customer message
+  app/(chat)/c/[token]/page.tsx                  # customer chat UI (planned)
+  app/ops/                                       # ops console (planned)
+  app/api/ops/...                                # takeover, list, metrics (planned)
+  app/api/tms/webhook/route.ts                   # webhook ingest (planned)
+  lib/api.ts                                     # JSON error/body helpers
+  lib/db.ts                                      # Postgres schema + queries
+  lib/llm/                                       # provider adapter (mock + OpenAI-compatible/SIE)
+  lib/tms/                                       # client, types, errors, rate limit, write store
+  lib/agent/engine.ts                            # state machine
+  lib/agent/nlu.ts                               # LLM classify/extract + deterministic parsers
+  lib/agent/policy.ts                            # STOP, abuse, no-promise, pincode/date rules
+  lib/agent/replies.ts                           # templates in en/hi/hinglish/ta
+  lib/agent/pii.ts                               # PII masking/redaction
+  lib/agent/service.ts                           # persistence + persistence/API bridge
+  lib/worker.ts                                  # poller + reminders + retries (planned)
+  tests/                                         # tms-client, agent-policy, agent-engine, agent-service
 ```
 
 ## Environment variables

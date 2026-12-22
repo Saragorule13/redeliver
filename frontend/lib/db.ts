@@ -15,6 +15,7 @@ export function getPool(): Pool {
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
+      allowExitOnIdle: true,
     });
 
     poolInstance.on("error", (err) => {

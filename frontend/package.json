@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import tsx --test tests/tms-client.test.ts tests/agent-policy.test.ts tests/agent-engine.test.ts"
+    "test": "node --env-file-if-exists=.env.local --import tsx --test tests/tms-client.test.ts tests/agent-policy.test.ts tests/agent-engine.test.ts tests/agent-service.test.ts"
   },
   "dependencies": {
     "next": "16.5.3",

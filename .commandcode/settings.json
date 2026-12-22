@@ -12,7 +12,15 @@
       "Shell(node --env-file=.env.local --input-type=module -e \"import pg from 'pg'; const pool = new pg.Pool({connectionString: process.env.DATABASE_URL}); try { const v = await pool.query('select version(), current_database() as db'); console.log(v.rows[0]); const t = await pool.query('select table_name from information_schema.tables where table_schema = ' + String.fromCharCode(39) + 'public' + String.fromCharCode(39) + ' order by table_name'); console.log('tables:', t.rows.map(r => r.table_name)); } catch (e) { console.error('PG ERROR:', e.message); } finally { await pool.end(); }\")",
       "Shell(node --env-file=.env.local \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\migrate_test.mjs\")",
       "Shell(npm:*)",
-      "Shell(node --env-file=.env.local \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\test_sie_schema.mjs\")"
+      "Shell(node --env-file=.env.local \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\test_sie_schema.mjs\")",
+      "Shell(git:*)",
+      "Shell(Get-ChildItem:*)",
+      "Shell(Select-Object:*)",
+      "Shell(node --env-file=.env.local --input-type=module -e \"const r = await fetch(process.env.TMS_BASE_URL + '/v1/ndr?status=open&page=1&per_page=50', { headers: { Authorization: 'Bearer ' + process.env.TMS_SANDBOX_KEY } }); const j = await r.json(); const a = j.data.find((x) => x.reason_code === 'ADDRESS_ISSUE' && x.status === 'open'); console.log(JSON.stringify({ awb: a?.awb, reason: a?.reason_code, city: a?.address?.city, pincode: a?.address?.pincode }));\")",
+      "Shell(node --env-file=.env.local --input-type=module -e \"const r = await fetch(process.env.TMS_BASE_URL + '/v1/sandbox/ndr', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.TMS_SANDBOX_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ reason_code: 'ADDRESS_ISSUE', language: 'en', customer_name: 'Test Customer' }) }); console.log(r.status); console.log(await r.text());\")",
+      "Shell(powershell -NoProfile -Command \"$env:MOCK_LLM='1'; $env:LLM_PROVIDER='mock'; npx next dev -p 3100\")",
+      "Shell(node -e \"fetch('http://localhost:3100/api/chat/not-a-uuid').then(async r => console.log(r.status, await r.text())).catch(e => console.log('ERR', e.message))\")",
+      "Shell(node --env-file=.env.local \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\e2e_eval.mjs\")"
     ],
     "deny": [],
     "defaultMode": "default"
