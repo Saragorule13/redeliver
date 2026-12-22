@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(powershell -NoProfile -Command \"$c = Get-Content 'dellivery_pack/sample_conversations.jsonl' | ForEach-Object { $_ | ConvertFrom-Json }; $c | Where-Object { $_.gold.action -eq 'reattempt' } | Group-Object day_offset,slot { $_.gold.day_offset; $_.gold.slot } | Select-Object Name,Count | Format-Table; '--- prepaid ---'; $c | Where-Object { $_.gold.action -eq 'prepaid' } | Select-Object -First 3 conversation_id,language,customer_turns,gold | Format-List; '--- no_promise ---'; $c | Where-Object { $_.gold.action -eq 'no_promise' } | Select-Object -First 4 conversation_id,language,customer_turns,gold | Format-List; '--- rto ---'; $c | Where-Object { $_.gold.action -eq 'rto' } | Select-Object -First 3 conversation_id,language,customer_turns,gold | Format-List\")",
+      "Shell(powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\probe_tms_read.ps1\")",
+      "Shell(powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\probe_tms_errors.ps1\")",
+      "Shell(npx tsc --noEmit)",
+      "Shell(if:*)",
+      "Shell(else:*)",
+      "Shell(node -v)",
+      "Shell(node --env-file=.env.local \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\check_pg.mjs\")",
+      "Shell(node --env-file=.env.local --input-type=module -e \"import pg from 'pg'; const pool = new pg.Pool({connectionString: process.env.DATABASE_URL}); try { const v = await pool.query('select version(), current_database() as db'); console.log(v.rows[0]); const t = await pool.query('select table_name from information_schema.tables where table_schema = ' + String.fromCharCode(39) + 'public' + String.fromCharCode(39) + ' order by table_name'); console.log('tables:', t.rows.map(r => r.table_name)); } catch (e) { console.error('PG ERROR:', e.message); } finally { await pool.end(); }\")",
+      "Shell(node --env-file=.env.local \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\migrate_test.mjs\")",
+      "Shell(npm:*)",
+      "Shell(node --env-file=.env.local \"C:\\Users\\Sara\\AppData\\Local\\Temp\\commandcode\\C--Users-Sara-Desktop-sarss-projects-redeliver\\7d224451-0d4c-48d8-aa1f-26ace2a9b468\\scratchpad\\test_sie_schema.mjs\")"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}

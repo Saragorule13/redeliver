@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Dellivery NDR rescue pilot
 
-## Getting Started
+AI agent that contacts COD customers after a failed delivery (NDR) on a WhatsApp-style chat, in their language, fixes the delivery (new slot, corrected address, prepaid switch), writes the outcome back to the TMS, and gives the NDR desk a live console with human takeover.
 
-First, run the development server:
+## Core decisions
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Deploy target:** one long-running Node process (Railway/Render/Fly). Run `next start` plus a worker loop started from `instrumentation.ts` for TMS polling, reminder scheduling, write retries, and SSE. Serverless is a poor fit for the poller/scheduler.
+- **Database:** Postgres 16 via `pg` (no ORM). `lib/db.ts` owns the pool and an idempotent `CREATE TABLE IF NOT EXISTS` migration, run lazily on first query. Tables: `ndr_events`, `shipments`, `conversations`, `messages`, `events` (timeline), `write_ops` (idempotency), `optouts`, `jobs`.
+- **LLM:** OpenAI-compatible adapter behind `lib/llm/` with a deterministic mock default (`MOCK_LLM=1`) and Superlinked SIE Serverless as the first real provider (`LLM_PROVIDER=sie`, base URL `https://api.superlinked.com/v1`, model `Qwen/Qwen3.5-4B`). Business rules (date/slot, pincode, confirmation, no-promise policy) stay in deterministic server code, never in the model.
+- **TMS integration:** per-key rate limiting (~28 req/min), retries with backoff on 5xx/network, pagination via `next_page`, and idempotent writes using a persisted `Idempotency-Key` derived from `(awb, action, canonical payload)`. Verified against the sandbox:
+  - Repeating the same key + payload is deduped (one timeline event). Reusing a key with a different payload returns the first result, so a new outcome needs a new key.
+  - `GET /v1/pincodes/{pincode}` must be `valid && serviceable`.
+  - Re-attempt dates are today..+3 days IST, no Sundays, slots `morning|afternoon|evening`; violations return `422` with `error.code` (`BAD_DATE`, `BAD_SLOT`, `BAD_PINCODE`).
+- **Safety:** PII masked before any LLM call and in logs/timelines. STOP opts the customer out and suppresses future contact. No refunds, discounts, or free-delivery promises.
+- **Eval hooks:** exact paths, gated behind `EVAL_ENABLED`:
+  - `POST /api/eval/conversations` with `{awb, tms_api_key}`
+  - `POST /api/eval/conversations/{id}/messages` with `{text}` (responds after any TMS write-back finishes)
+
+## Planned layout
+
+```
+frontend/
+  app/(chat)/c/[token]/page.tsx      # customer WhatsApp-style chat
+  app/ops/                           # ops console
+  app/api/eval/...                   # eval test hooks
+  app/api/chat/...                   # real chat send/poll
+  app/api/ops/...                    # takeover, list, metrics
+  app/api/tms/webhook/route.ts
+  lib/llm/                           # provider adapter (mock + OpenAI-compatible/SIE)
+  lib/tms/client.ts                  # rate limit, retry, idempotency, reconciliation
+  lib/tms/types.ts                   # TMS shapes and write store contract
+  lib/tms/rate-limit.ts              # per-key token bucket + penalize on 429
+  lib/tms/write-store.ts             # Postgres write_ops store
+  lib/tms/errors.ts                  # TmsError / TmsValidationError
+  tests/tms-client.test.ts           # fake-TMS suite (429/500/lost response/422)
+  lib/agent/engine.ts                # state machine
+  lib/agent/nlu.ts                   # LLM classify/extract
+  lib/agent/policy.ts                # STOP, abuse, no-promise, pincode/date rules
+  lib/agent/replies.ts               # templates in en/hi/hinglish/ta
+  lib/db.ts                          # schema + queries
+  lib/worker.ts                      # poller + reminders + retries
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+TMS_BASE_URL=https://d2fx6o52qv8n2b.cloudfront.net
+TMS_SANDBOX_KEY=...            # sandbox tenant key (local dev)
+TMS_SANDBOX_TENANT_ID=...
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+LLM_PROVIDER=sie              # mock | sie | openai
+MOCK_LLM=0
+LLM_BASE_URL=https://api.superlinked.com/v1
+LLM_API_KEY=                   # SIE_API_KEY (or OpenAI-compatible key)
+LLM_MODEL=Qwen/Qwen3.5-4B
+LLM_TIMEOUT_MS=                # optional; SIE defaults to 600000 for cold starts
+LLM_MAX_RETRIES=               # optional; SIE defaults to 10
 
-## Learn More
+DATABASE_URL=postgresql://user:pass@localhost:5432/mydatabase
+EVAL_ENABLED=true
+APP_BASE_URL=https://...
+REMINDER_DELAY_MS=...
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Run
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm install --include=dev   # NODE_ENV=production makes npm skip devDependencies
+npm run dev
+npm test                    # fake-TMS test suite
+```
